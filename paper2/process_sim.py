@@ -1,9 +1,7 @@
 from resonantstate.data_download  import get_metadata_simulations,download_simulations_run_table, download_simulations
 from resonantstate.SFMR import *
 import numpy as np
-from tqdm import tqdm
 import requests
-from pathlib import Path
 import json
 
 pi=np.pi
@@ -77,7 +75,7 @@ def process_sim(author_name,run_id,simulation_type,Pmax=50,take_all=False,line_t
 
         T_keep=[]
         
-        for sim_Id in tqdm(np.unique(table['simulation_id'].values)):
+        for sim_Id in np.unique(table['simulation_id'].values):
         
             run_1 = table[table["simulation_id"] == sim_Id]
             

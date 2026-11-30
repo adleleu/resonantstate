@@ -3,7 +3,7 @@ import numpy as np
 from resonantstate.data_download  import get_metadata_observations, download_observations_samples
 #from resonantstate.analyse_samples import *
 from resonantstate.SFMR import *
-from tqdm import tqdm
+#from tqdm import tqdm
 
 
 def process_obs(case,
@@ -22,7 +22,7 @@ def process_obs(case,
 
 
     print('loop over near resonant pairs')
-    for index, row in tqdm(df_keep.iterrows(), total=df_keep.shape[0]):
+    for index, row in df_keep.iterrows():#tqdm(df_keep.iterrows(), total=df_keep.shape[0]):
         
         nb_pair_done+=1
 

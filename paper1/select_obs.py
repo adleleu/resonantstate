@@ -3,7 +3,6 @@ from resonantstate.data_download  import get_metadata_observations, download_obs
 from resonantstate.analyse_samples import *
 from resonantstate.SFMR import *
 from resonantstate.simulations_resonance_analysis import *
-from tqdm import tqdm
 from pathlib import Path
 
 def get_PRM(samples,df_ana):
@@ -42,16 +41,7 @@ def choose_obs(case,
     #synthetic dataset
     dataframe_observations=dataframe_observations[dataframe_observations["star_name"]!='SOL'] 
 
-    #issue with these
-    #dataframe_observations=dataframe_observations[dataframe_observations["author_name"]!='Ragozzine'] 
-    #dataframe_observations=dataframe_observations[dataframe_observations["author_name"]!='MacDonald'] 
-
-    #The author didn't attribute default solution to any analysis
-    #dataframe_observations.loc[(dataframe_observations['author_name']=='Almenara') , 'default'] = 1  
-    #dataframe_observations.loc[(dataframe_observations['author_name']=='Almenara')&(dataframe_observations['star_name']=='Kepler-138')&(dataframe_observations['analysis_id']==0), 'default']=0
-
     #get the list of unique stars to compare the solution.
-    dataframe_observations.append(dataframe_observations)
     star_names=np.unique(dataframe_observations['star_name'].values)
 
     nb_star=star_names.size
@@ -63,7 +53,7 @@ def choose_obs(case,
     T_keep=[]
 
     print('looping over stars')
-    for star_name in tqdm(star_names):
+    for star_name in star_names:
 
         nb_star_done+=1
         
