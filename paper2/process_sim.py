@@ -1,5 +1,4 @@
 from resonantstate.data_download  import get_metadata_simulations,download_simulations_run_table, download_simulations
-from resonantstate.analyse_samples import *
 from resonantstate.SFMR import *
 import numpy as np
 from tqdm import tqdm
