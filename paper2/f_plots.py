@@ -49,7 +49,7 @@ def plt_area_paper2(ax,Delta_lim,X_lim,alpha_area=0.1,legend=False):
     hyp_grid=np.zeros(delta_grid.size)
 
     for k in range(delta_grid.size):
-        Xmin, Xmax, Xres, Xint, Xhyp=topology(np.array([delta_grid[k]]))
+        Xmin, Xmax, Xres, Xint, Xhyp=topology(delta_grid[k])
         fixp_grid[k]=Xres
         sepp_grid[k]=Xmax
         sepm_grid[k]=Xmin
@@ -149,7 +149,7 @@ def theory_background(ax,DMMR_lim,er_lim):
     intlib_boundary=np.zeros(delta_grid.size)
 
     for k in range(delta_grid.size):
-        Xmin, Xmax, Xres, Xint, Xhyp=topology(np.array([delta_grid[k]]))
+        Xmin, Xmax, Xres, Xint, Xhyp=topology(delta_grid[k])
         fixp_grid[k]=Xres
         sepp_grid[k]=Xmax
         intc_grid[k]=Xint
