@@ -91,7 +91,7 @@ def dist_Dpp1p(Pr):
         return  _dist_Dpp1p(Pr)
 
     
-def _samples2ell_twoplanets(sample, pair):
+def _samples2ell_twoplanets(sample, pair, sampling=1):
       r"""convert the sample into numpy array of orbital elements and masses
 
       Parameters
@@ -100,6 +100,8 @@ def _samples2ell_twoplanets(sample, pair):
           samples of dynamical analysis of observed system or evolution of simulated system
       pair : tuple of ints
           (i,j) indices of the pair to consider
+      sampling : int, optional
+            thinning of the samples
 
       Returns
       -------
@@ -109,38 +111,38 @@ def _samples2ell_twoplanets(sample, pair):
       I    = pair[0]
       J    = pair[1]
       if isinstance(sample, pd.DataFrame) and isinstance(I, str) and isinstance(J, str):
-            lbd1 = sample[f'mean_longitude_deg_{I}'].values
-            lbd2 = sample[f'mean_longitude_deg_{J}'].values
-            P1   = sample[f'period_days_{I}'].values
-            P2   = sample[f'period_days_{J}'].values
-            k1 = sample[f'k_{I}'].values
-            k2 = sample[f'k_{J}'].values
-            h1 = sample[f'h_{I}'].values
-            h2 = sample[f'h_{J}'].values
-            m1 = sample[f'planet_star_mass_ratio_{I}'].values
-            m2 = sample[f'planet_star_mass_ratio_{J}'].values
+            lbd1 = sample[f'mean_longitude_deg_{I}'].values[::sampling]
+            lbd2 = sample[f'mean_longitude_deg_{J}'].values[::sampling]
+            P1   = sample[f'period_days_{I}'].values[::sampling]
+            P2   = sample[f'period_days_{J}'].values[::sampling]
+            k1 = sample[f'k_{I}'].values[::sampling]
+            k2 = sample[f'k_{J}'].values[::sampling]
+            h1 = sample[f'h_{I}'].values[::sampling]
+            h2 = sample[f'h_{J}'].values[::sampling]
+            m1 = sample[f'planet_star_mass_ratio_{I}'].values[::sampling]
+            m2 = sample[f'planet_star_mass_ratio_{J}'].values[::sampling]
       elif isinstance(sample, pd.DataFrame) and isinstance(I, (int, np.integer)) and isinstance(J, (int, np.integer)):
-            lbd1 = sample.iloc[:, 1 + 8*I].values
-            lbd2 = sample.iloc[:, 1 + 8*J].values
-            P1   = sample.iloc[:, 2 + 8*I].values
-            P2   = sample.iloc[:, 2 + 8*J].values
-            k1   = sample.iloc[:, 3 + 8*I].values
-            k2   = sample.iloc[:, 3 + 8*J].values
-            h1   = sample.iloc[:, 4 + 8*I].values
-            h2   = sample.iloc[:, 4 + 8*J].values
-            m1   = sample.iloc[:, 7 + 8*I].values
-            m2   = sample.iloc[:, 7 + 8*J].values
+            lbd1 = sample.iloc[:, 1 + 8*I].values[::sampling]
+            lbd2 = sample.iloc[:, 1 + 8*J].values[::sampling]
+            P1   = sample.iloc[:, 2 + 8*I].values[::sampling]
+            P2   = sample.iloc[:, 2 + 8*J].values[::sampling]
+            k1   = sample.iloc[:, 3 + 8*I].values[::sampling]
+            k2   = sample.iloc[:, 3 + 8*J].values[::sampling]
+            h1   = sample.iloc[:, 4 + 8*I].values[::sampling]
+            h2   = sample.iloc[:, 4 + 8*J].values[::sampling]
+            m1   = sample.iloc[:, 7 + 8*I].values[::sampling]
+            m2   = sample.iloc[:, 7 + 8*J].values[::sampling]
       else:
-            lbd1 = sample[:,1 + 8*I]
-            lbd2 = sample[:,1 + 8*J]
-            P1   = sample[:,2 + 8*I]
-            P2   = sample[:,2 + 8*J]
-            k1   = sample[:,3 + 8*I]
-            k2   = sample[:,3 + 8*J]
-            h1   = sample[:,4 + 8*I]
-            h2   = sample[:,4 + 8*J]
-            m1   = sample[:,7 + 8*I]
-            m2   = sample[:,7 + 8*J]
+            lbd1 = sample[::sampling,1 + 8*I]
+            lbd2 = sample[::sampling,1 + 8*J]
+            P1   = sample[::sampling,2 + 8*I]
+            P2   = sample[::sampling,2 + 8*J]
+            k1   = sample[::sampling,3 + 8*I]
+            k2   = sample[::sampling,3 + 8*J]
+            h1   = sample[::sampling,4 + 8*I]
+            h2   = sample[::sampling,4 + 8*J]
+            m1   = sample[::sampling,7 + 8*I]
+            m2   = sample[::sampling,7 + 8*J]
       e1   = np.sqrt(k1**2 + h1**2)
       e2   = np.sqrt(k2**2 + h2**2)
       vp1  = np.arctan2(h1, k1)
@@ -476,7 +478,7 @@ def topology(delta):
             xmin = - xhyp - 2./np.sqrt(-xhyp)
             return [xmin, xmax, xres, xint, xhyp]
 
-def samples2SFMR(sample, pair, p,return_all=False):
+def samples2SFMR(sample, pair, p, return_all=False, sampling=1):
       """_summary_
 
       Parameters
@@ -489,27 +491,31 @@ def samples2SFMR(sample, pair, p,return_all=False):
           indice of the p+1:p resonance
       return_all : bool, optional
           if return_all==False, the function returns :math:`\left[X, Y, X_2, Y_2, \delta\right]`, if return_all==True it return a dictionary with additional variables instead.
+      sampling : int, optional
+          thinning of the samples
 
       Returns
       -------
       l : List
             The list :math:`\left[X, Y, X_2, Y_2, \delta\right]` of elements of the Second Fondamental Model of Resonance.
       """
-      [e1, e2, vp1, vp2, m1, m2, P1, P2, lbd1, lbd2] = _samples2ell_twoplanets(sample, pair)
+      [e1, e2, vp1, vp2, m1, m2, P1, P2, lbd1, lbd2] = _samples2ell_twoplanets(sample, pair, sampling=sampling)
       return ell2SFMR(p, e1, e2, vp1, vp2, m1, m2, P1, P2, lbd1, lbd2,return_all=return_all)
 
-def samples2usefull(sample, pair, p):
+def samples2usefull(sample, pair, p, sampling=1):
       r""" Returns [r, R, s, S, x1, x2] where :math:`X+iY = \sqrt{2R}e^{ir}` and :math:`X_2+iY_2 = \sqrt{2S}e^{is}`
       :math:`x_1` and :math:`x_2` are such that :math:`(x1, 0)` and :math:`(x2, 0)` are on the same level line as :math:`(X, Y)`
 
       Parameters
       ----------
       sample : np.array or pandaframe
-      samples of dynamical analysis of observed system or evolution of simulated system
+          samples of dynamical analysis of observed system or evolution of simulated system
       pair : tuple of ints
-      (i,j) indices of the pair to consider
+          (i,j) indices of the pair to consider
       p : int
-      indice of the p+1:p resonance
+          index of the p+1:p resonance
+      sampling : int, optional
+          thinning of the samples
 
       Returns
       -------
@@ -518,7 +524,7 @@ def samples2usefull(sample, pair, p):
             RS = 1 if formally resonant, 2 for upper circulation, 0 for upper libration, -1 for lower circulation and -2 for lower libration
             RT = True if the pair is in the resonance-trapped domain, False otherwise 
       """
-      [X, Y, X2, Y2, delta] = samples2SFMR(sample, pair, p)
+      [X, Y, X2, Y2, delta] = samples2SFMR(sample, pair, p, sampling=sampling)
       [sig, Sig, sig2, Sig2, x1, x2, RS, RT] = SFMR2useful(X, Y, X2, Y2, delta)
       return [sig, Sig, sig2, Sig2, x1, x2, RS, RT]
 
@@ -570,7 +576,6 @@ def get_SFMR_quantities(samples,pair,p=None,sampling=1):
     if isinstance(samples, pd.DataFrame):
             P1=np.mean(samples['period_days_'+str(pair[0])].values)
             P2=np.mean(samples['period_days_'+str(pair[1])].values)
-            samples=samples.to_numpy()#np.vstack([samples[col] for col in samples.columns])
     else:
             P1=np.mean(samples[:,2+pair[0]*8])
             P2=np.mean(samples[:,2+pair[1]*8])
@@ -579,8 +584,8 @@ def get_SFMR_quantities(samples,pair,p=None,sampling=1):
     if p==None:
         dist,p,sym=dist_Dpp1p(P2/P1)
     
-    [X, Y, X2, Y2, delta]=samples2SFMR( samples[::sampling,:], pair, p)
-    [sig, Sig, sig2, Sig2, x1, x2, RS, RT] = samples2usefull( samples[::sampling,:], pair,p)
+    [X, Y, X2, Y2, delta]=samples2SFMR(samples, pair, p, sampling=sampling)
+    [sig, Sig, sig2, Sig2, x1, x2, RS, RT] = samples2usefull(samples, pair, p, sampling=sampling)
     
     es=np.sqrt(2*Sig2)
 
