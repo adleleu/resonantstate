@@ -1,6 +1,10 @@
-# ResonantState database [draft]
+# ResonantState database
 
-This package contains basic functions that helps navigate the resonant state database, please check the notebooks https://github.com/adleleu/resonantstate_nb to see how the package can be used.
+**Please cite the authors of each analysis or simulation that you use in your papers, the bibtex for each entry will be in the dictionary when you download the data. Citing the papers that present the databases is appreciated as well.**
+
+This package contains basic functions that helps navigate the resonant state database, please check the notebooks in the papers folders to see how the package can be used (these have additional dependencies).
+
+Chech the doc here: https://adleleu.github.io/resonantstate/index.html
 
 The resonant state database is split into two : 
 

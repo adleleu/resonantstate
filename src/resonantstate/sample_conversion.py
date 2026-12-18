@@ -1,49 +1,10 @@
                                                 ###### Conversion of samples ######
 
-# We provide here 6 conversion functions for the samples of the workshop.
-# A row of sample is : Id or timestamp, lbd(°), Period(days), k, h, Inclination(°), Omega(°), m/M*, R/R*, ... , M* (Msun), R* (Rsun)
-# Columns Id or timestamp, m/M*, R/R*, M* (Msun), R* (Rsun) are NOT modified by these functions.
-# Only columns lbd(°), Period(days), k, h, Inclination(°), Omega(°) are modified for each planet.
-
-
-# - Sample2cart(sample, typeOfCoordinates, adcol)   -->  Converts the sample to cartesian coordinates.
-#                                                        The columns are now Id or timestamp, X, Y, Z, vX, vY, vZ, m/M*, R/R*, ... , M* (Msun), R* (Rsun)
-#                                                        typeOfCoordinates is either 'Jacobi' or 'Heliocentric'
-#                                                        adcol is the number of additional columns in the sample (often 0 unless otherwise specified by the sample's author)
-
-# - Sample2aeiMoO(sample, typeOfCoordinates, adcol) -->  Converts the sample to elliptic coordinates (a, e, i, M, omega, Omega) = (semi-major axis, eccentricity, inclination, 
-#                                                        mean anomaly, argument of periapsis, longitude of ascending node).
-#                                                        The columns are now Id or timestamp, a, e, i(rad), M(rad), omega(rad), Omega(rad), m/M*, R/R*, ... , M* (Msun), R* (Rsun)
-#                                                        typeOfCoordinates is either 'Jacobi' or 'Heliocentric'
-#                                                        adcol is the number of additional columns in the sample (often 0 unless otherwise specified by the sample's author)
-
-# - Sample2alkhqp(sample, typeOfCoordinates, adcol) -->  Converts the sample to elliptic coordinates (a, lbd, k, h, q, p) = (semi-major axis, mean longitude,
-#                                                        e*cos(varpi), e*sin(varpi), sin(i/2)*cos(Omega), sin(i/2)*sin(Omega)).
-#                                                        The columns are now Id or timestamp, a, lbd(rad), k, h, q, p, m/M*, R/R*, ... , M* (Msun), R* (Rsun)
-#                                                        typeOfCoordinates is either 'Jacobi' or 'Heliocentric'
-#                                                        adcol is the number of additional columns in the sample (often 0 unless otherwise specified by the sample's author)
-
-# - Cart2sample(sample, typeOfCoordinates, adcol)   -->  Inverse of Sample2cart.
-
-# CAUTION : typeOfCoordinates indicates the type of coordinates the sample is given in. It cannot be used to change from Jacobi to Heliocentric or vice-versa.
-#           For example, if your sample is in Jacobi coordinates, Sample2cart(sample, 'Jacobi') will convert it into Jacobi cartesian coordinates, whereas
-#           Sample2cart(sample, 'Heliocentric') will have undefined behavior. Use functions Jac2Hel and Hel2Jac for conversion Jacobi <--> Heliocentric
-
-# - Jac2Hel(sample, adcol) --> Converts the sample from Jacobi coordinates to Heliocentric coordinates
-#                              adcol is the number of additional columns in the sample (often 0 unless otherwise specified by the sample's author)
-
-# - Hel2Jac(sample, adcol) --> Converts the sample from Heliocentric coordinates to Jacobi coordinates
-#                              adcol is the number of additional columns in the sample (often 0 unless otherwise specified by the sample's author)
-
 # These functions convert into a system of units where : (see https://iau-a3.gitlab.io/NSFA/IAU2009_consts.html)
 # - The unit of length is the astronomical unit (1.49597870700e11 m, as recommended by the IAU)
 # - The unit of mass   is the mass of the Sun (1.98841583e30 kg, taking G and G*Msun as recommended by the IAU)
 # - The unit of time   is the day (86400 s, as recommended by the IAU)
 
-
-# Author : Jérémy COUTURIER
-
-                                         ###### See the very bottom of this page for examples of use ######
 
 import math as m
 import cmath as cm
@@ -53,35 +14,36 @@ import numpy as np
 import random
 
 
-##########################################################################################################################
-##########################################################################################################################
-##########################################################################################################################
-
 
 #Defining the gravitational constant
 G = 0.0002959122 # AU^3 Msun^-1 day^-2 (Using the value G=6.67428e-11 m^3 kg^-1 s^-2 recommended by the IAU)
 
 
-def ell2cart_true(aeinuoO, mass):
+####################################################################################################
+############################ Start of auxiliary functions. #########################################
+####################################################################################################
+
+      
+def ell2cart_eccentric(aeiEoO, mass):
 
       #Returns the cartesian coordinates. This is an auxiliary function
 
-      #aeinuoO = [a, e, i, nu, omega, Omega] = [semi-major axis, eccentricity, inclination, true longitude, argument of the periapsis, longitude of the ascending node]
-      #i, nu, omega, Omega are in radians
-      #mass is the central mass. e.g. mass = M_star + m_j for heliocentric or M_star + m_1 + ... + m_j for Jacobi.
+      #aeiEoO = [a, e, i, E, omega, Omega] = [semi-major axis, eccentricity, inclination, eccentric anomaly, argument of the periapsis, longitude of the ascending node]
+      #i, E, omega, Omega are in radians
+      #mass is the central mass. e.g. mass = M* + m_j for heliocentric, M* + m_1 + ... + m_j for regular Jacobi and M*(M* + m1 + ... + mj)/(M* + m1 + ... + m_{j-1}) for WisdomHolman Jacobi
       
       #Extracted from NcorpiON software and translated from C to python
       
-      a        = aeinuoO[0]
-      e        = aeinuoO[1]
-      i        = aeinuoO[2]
-      nu       = aeinuoO[3]
-      omega    = aeinuoO[4]
-      Omega    = aeinuoO[5]
+      a        = aeiEoO[0]
+      e        = aeiEoO[1]
+      i        = aeiEoO[2]
+      E        = aeiEoO[3]
+      omega    = aeiEoO[4]
+      Omega    = aeiEoO[5]
       
       mu       = G*mass
-      cosnu    = np.cos(nu)
-      sinnu    = np.sin(nu)
+      cosE     = np.cos(E)
+      sinE     = np.sin(E)
       cosvarpi = np.cos(omega + Omega)
       sinvarpi = np.sin(omega + Omega)
       q        = np.sin(i/2.)*np.cos(Omega)
@@ -92,14 +54,11 @@ def ell2cart_true(aeinuoO, mass):
       dpq      = 2.*p*q
       
       ## In the orbital plane (see e.g. Laskar & Robutel 1995) ##
-      r = a*(1. - e*e)/(1. + e*cosnu)
-      g       = np.sqrt(mu*a*(1. - e*e))
-      dnudt   = g/(r*r)
-      drdt    = a*e*dnudt*sinnu*(1. - e*e)/((1. + e*cosnu)*(1. + e*cosnu))
-      X_buff  = r*cosnu
-      Y_buff  = r*sinnu
-      vX_buff = drdt*cosnu - r*dnudt*sinnu
-      vY_buff = drdt*sinnu + r*dnudt*cosnu
+      na      = np.sqrt(mu/a)
+      X_buff  = a*(cosE - e)
+      Y_buff  = a*sinE*np.sqrt(1. - e*e)
+      vX_buff = -na*sinE/(1. - e*cosE)
+      vY_buff = na*np.sqrt(1. - e*e)*cosE/(1. - e*cosE)
 
       ## Rotations to convert to reference plane (see e.g. Laskar & Robutel 1995) ##      
       X  =  X_buff*(pp*cosvarpi + dpq*sinvarpi) +  Y_buff*(dpq*cosvarpi - pp*sinvarpi)
@@ -115,7 +74,7 @@ def ell2cart_true(aeinuoO, mass):
 def cart2ell(XYZvXvYvZ, mass):
 
       #Converts the cartesian coordinates into the elliptic elements [a, lambda, k, h, q, p] where k + ih = e*exp(i*varpi) and q + ip = sin(I/2)*exp(i*Omega)
-      #mass is the central mass. e.g. mass = M_star + m_j for heliocentric or M_star + m_1 + ... + m_j for Jacobi.
+      #mass is the central mass. e.g. mass = M* + m_j for heliocentric, M* + m_1 + ... + m_j for regular Jacobi and M*(M* + m1 + ... + mj)/(M* + m1 + ... + m_{j-1}) for WisdomHolman Jacobi
       
       #This function was originally provided by Mickaël Gastineau of the IMMCE lab for NcorpiON software and converted from C to python for the workshop
 
@@ -211,69 +170,75 @@ def cart2ell(XYZvXvYvZ, mass):
       return [AA, lbd, K, H, q, p]
 
 
-def get_true_anomaly(aeiMoO, mass):
 
-      ##### Computes the true anomaly from the differential equation                         #####
-      ##### dnu/dt = sqrt(mu)*(1 + e cos nu)^2/(a(1-e^2))^(3/2) using a Runge-Kutta 4 method #####
-      ##### This is equivalent to solving Kepler's equation.                                 #####
-      
-      #mass is the central mass. e.g. mass = M_star + m_j for heliocentric or M_star + m_1 + ... + m_j for Jacobi.
+def l2F(l,k,h):
+      #Solves the Kepler equation without a numerical integration. Much faster than the above function
+      #Returns F = E + varpi
+      #(l, k, h) = (Mean longitude, e*cos(varpi), e*sin(varpi))
+      #Written by ASD Team LTE lab (former IMCCE)
 
-      #Extracted from NcorpiON software and translated from C to python
-
-      a     = aeiMoO[0]
-      e     = aeiMoO[1]
-      i     = aeiMoO[2]
-      M     = aeiMoO[3]
-      o     = aeiMoO[4]
-      O     = aeiMoO[5]
-
-      mu    = G*mass
-      sq_mu = np.sqrt(mu)
-      denom = (a*(1. - e*e))**1.5
-      n     = np.sqrt(mu/abs(a)**3)
-      M     = np.mod(M, 2.*np.pi)
-      if (M < 0.):
-            M = M + 2.*np.pi
-      time  = M/n
-      
-      previous_tra = 0.
-      period       = 2.*np.pi/n
-      t            = time
-      if (e < 1.):
-            N_step = np.floor(512.*t/period) + 1
-      else:
-            N_step = 512
-      if (e > 0.8 and e < 1.):
-            N_step = N_step*4
-      dt = t/N_step
-      N_step = int(N_step)
-      
-      ##### Integrating #####
-      for j in range(N_step):
-            partial_tra   = previous_tra
-            num           = 1. + e*np.cos(partial_tra)
-            K1            = sq_mu*num*num/denom
-            partial_tra   = previous_tra + 0.5*K1*dt
-            num           = 1. + e*np.cos(partial_tra)
-            K2            = sq_mu*num*num/denom
-            partial_tra   = previous_tra + 0.5*K2*dt
-            num           = 1. + e*np.cos(partial_tra)
-            K3            = sq_mu*num*num/denom
-            partial_tra   = previous_tra + K3*dt
-            num           = 1. + e*np.cos(partial_tra)
-            K4            = sq_mu*num*num/denom
-            previous_tra  = previous_tra + dt*(K1 + 2.*K2 + 2.*K3 + K4)/6.
-      
-      nu = previous_tra
-      return [a, e, i, nu, o, O]
+      eps = 2*2.26e-16
+      imax = 20
+      # depart methode d'ordre 3
+      a=l
+      ca=np.cos(a)
+      sa=np.sin(a)
+      se=k*sa-h*ca
+      ce=k*ca+h*sa
+      fa=a-se-l
+      f1a=1.0-ce
+      f2a=se/2.0
+      f3a=ce/6.0
+      d1=-fa/f1a
+      d2=-fa/(f1a-d1*f2a)
+      d3 =-fa/(f1a+d2*(f2a+d2*f3a))
+      a=a+d3
+      # methode d'ordre 6
+      ca=np.cos(a)
+      sa=np.sin(a)
+      se=k*sa-h*ca
+      ce=k*ca+h*sa
+      fa=a-se-l
+      f1a=1.0-ce
+      f2a=se/2.0
+      f3a=ce/6.0
+      f4a=-se/24.0
+      f5a=-ce/120.0
+      d1=-fa/f1a
+      d2=-fa/(f1a-d1*f2a)
+      d3=-fa/(f1a+d2*(f2a+d2*f3a))
+      d4=-fa/(f1a+d3*(f2a+d3*(f3a+d3*f4a)))
+      d5=-fa/( f1a+d4*(f2a+d4*(f3a+d4*(f4a+d4*f5a))))
+      a=a+d5
+      #     return
+      #     on teste la precision obtenue
+      i=0
+      while True:
+            i=i+1
+            ca=np.cos(a)
+            sa=np.sin(a)
+            se=k*sa-h*ca
+            fa=a-se-l
+            ce=k*ca+h*sa
+            f1a=1.0-ce
+            d1=-fa/f1a
+            #     si la precison n'est pas bonne, on continue les calculs
+            #     en iterant la methode d'ordre 1
+            if (abs(d1)/max(1.0,abs(a)) > eps):
+                  if (i > imax):
+                        #     write(*,*) 'erreur fatale dans elliptid:keplkh2'
+                        #     write(*,*) 'erreur :',abs(d1)/dmax1(1.0,abs(a))
+                        return(a)
+                  a=a+d1
+            else:
+                  return(a)
 
 
 def lPkhiO_to_aeiMoO(lPkhiO, mass, daysInUOT):
 
-      #Converts from the workshop format to elliptic elements [semi-major axis, eccentricity, inclination, mean longitude, argument of periapsis, longitude of ascending node]
+      #Converts from the workshop format to elliptic elements [semi-major axis, eccentricity, inclination, mean anomaly, argument of periapsis, longitude of ascending node]
       #lPkhiO = [mean longitude (deg), Period (days), k, h, inclination(deg), longitude of the ascending node(deg)]
-      #mass is the central mass. e.g. mass = M_star + m_j for heliocentric or M_star + m_1 + ... + m_j for Jacobi.
+      #mass is the central mass. e.g. mass = M* + m_j for heliocentric, M* + m_1 + ... + m_j for regular Jacobi and M*(M* + m1 + ... + mj)/(M* + m1 + ... + m_{j-1}) for WisdomHolman Jacobi
 
       
       mu    = G*mass
@@ -300,9 +265,9 @@ def lPkhiO_to_aeiMoO(lPkhiO, mass, daysInUOT):
       
 def aeiMoO_to_alkhqp(aeiMoO, mass, daysInUOT):
 
-      #Converts from elliptic elements [semi-major axis, eccentricity, inclination, mean longitude, argument of periapsis, longitude of ascending node]
+      #Converts from elliptic elements [semi-major axis, eccentricity, inclination, mean anomaly, argument of periapsis, longitude of ascending node]
       #to elliptic elements [semi-major axis, mean longitude (deg), k, h, q, p]
-      #mass is the central mass. e.g. mass = M_star + m_j for heliocentric or M_star + m_1 + ... + m_j for Jacobi.
+      #mass is the central mass. e.g. mass = M* + m_j for heliocentric, M* + m_1 + ... + m_j for regular Jacobi and M*(M* + m1 + ... + mj)/(M* + m1 + ... + m_{j-1}) for WisdomHolman Jacobi
 
       
       mu    = G*mass
@@ -327,11 +292,21 @@ def lPkhiO_to_cart(lPkhiO, mass, daysInUOT):
 
       #Converts from the workshop format to cartesian coordinates
       #lPkhiO = [mean longitude (deg), Period (days), k, h, inclination(deg), longitude of the ascending node(deg)]
-      #mass is the central mass. e.g. mass = M_star + m_j for heliocentric or M_star + m_1 + ... + m_j for Jacobi.
+      #mass is the central mass. e.g. mass = M* + m_j for heliocentric, M* + m_1 + ... + m_j for regular Jacobi and M*(M* + m1 + ... + mj)/(M* + m1 + ... + m_{j-1}) for WisdomHolman Jacobi
 
-      aeiMoO  = lPkhiO_to_aeiMoO(lPkhiO, mass, daysInUOT)
-      aeinuoO = get_true_anomaly(aeiMoO, mass)
-      cart    = ell2cart_true(aeinuoO, mass)
+      aeiMoO = lPkhiO_to_aeiMoO(lPkhiO, mass, daysInUOT)
+      a = aeiMoO[0]
+      e = aeiMoO[1]
+      i = aeiMoO[2]
+      M = aeiMoO[3]
+      o = aeiMoO[4]
+      O = aeiMoO[5]
+      vrp = o + O
+      l   = M + vrp
+      k   = e*np.cos(vrp)
+      h   = e*np.sin(vrp)
+      aeiEoO  = [a, e, i, l2F(l,k,h) - vrp, o, O]
+      cart    = ell2cart_eccentric(aeiEoO, mass)
 
       return cart;
 
@@ -339,7 +314,7 @@ def lPkhiO_to_cart(lPkhiO, mass, daysInUOT):
 def sample2cart_row(row, typeOfCoordinates, adcol):
 
       #Converts one row of the workshop into the same row in cartesian coordinates
-      #typeOfCoordinates can be either 'Jacobi' or 'Heliocentric'
+      #typeOfCoordinates is either 'Jacobi', 'JacobiWisdomHolman' or 'Heliocentric'
       #typeOfCoordinates must be the type of coordinates into which the sample is given !
       #This function cannot be used to change the type of coordinates ! Its purpose is only to convert to cartesian
       #Use functions Jac2Hel_row or Hel2Jac_row to change the type of coordinates of the sample row
@@ -363,8 +338,13 @@ def sample2cart_row(row, typeOfCoordinates, adcol):
                         mass = mass + row[7 + 8*j]
             elif (typeOfCoordinates == 'Heliocentric'):
                   mass = 1. + row[7 + 8*i]
+            elif (typeOfCoordinates == 'JacobiWisdomHolman'):
+                  massum = 1. # M* + m1 + ... + mi
+                  for j in range(i + 1):
+                        massum = massum + row[7 + 8*j]
+                  mass = massum/(massum - row[7 + 8*i]) # M*(M* + m1 + ... + mi)/(M* + m1 + ... + m_{i-1})
             else:
-                  raise Exception("typeOfCoordinates can be either 'Jacobi' or 'Heliocentric'.")
+                  raise Exception("typeOfCoordinates can be either 'Jacobi' or 'Heliocentric' or 'JacobiWisdomHolman'.")
             mass = mass*row[-2-adcol]
             cart   = np.array(lPkhiO_to_cart(lPkhiO, mass, daysInUOT))
             output = np.concatenate((output, cart, np.array([row[7 + 8*i], row[8 + 8*i]])))
@@ -379,7 +359,7 @@ def sample2aeiMoO_row(row, typeOfCoordinates, adcol):
 
       #Converts one row of the workshop into the same row in coordinates a, e, i, M, o, O
       #[a, e, i, M, o, O] = [semi-major axis, eccentricity, inclination, mean anomaly, argument of periapsis, longitude of ascending node]
-      #typeOfCoordinates can be either 'Jacobi' or 'Heliocentric'
+      #typeOfCoordinates is either 'Jacobi', 'JacobiWisdomHolman' or 'Heliocentric'
       #typeOfCoordinates must be the type of coordinates into which the sample is given !
       #This function cannot be used to change the type of coordinates ! Its purpose is only to convert to a, e, i, M, o, O
       #Use functions Jac2Hel_row or Hel2Jac_row to change the type of coordinates of the sample row
@@ -403,8 +383,13 @@ def sample2aeiMoO_row(row, typeOfCoordinates, adcol):
                         mass = mass + row[7 + 8*j]
             elif (typeOfCoordinates == 'Heliocentric'):
                   mass = 1. + row[7 + 8*i]
+            elif (typeOfCoordinates == 'JacobiWisdomHolman'):
+                  massum = 1. # M* + m1 + ... + mi
+                  for j in range(i + 1):
+                        massum = massum + row[7 + 8*j]
+                  mass = massum/(massum - row[7 + 8*i]) # M*(M* + m1 + ... + mi)/(M* + m1 + ... + m_{i-1})
             else:
-                  raise Exception("typeOfCoordinates can be either 'Jacobi' or 'Heliocentric'.")
+                  raise Exception("typeOfCoordinates can be either 'Jacobi' or 'Heliocentric' or 'JacobiWisdomHolman'.")
             mass = mass*row[-2-adcol]
             aeiMoO = np.array(lPkhiO_to_aeiMoO(lPkhiO, mass, daysInUOT))
             output = np.concatenate((output, aeiMoO, np.array([row[7 + 8*i], row[8 + 8*i]])))
@@ -420,7 +405,7 @@ def sample2alkhqp_row(row, typeOfCoordinates, adcol):
 
       #Converts one row of the workshop into the same row in coordinates a, lbd, k, h, q, p
       #[a, lbd, k, h, q, p] = [semi-major axis, mean longitude, e*cos(varpi), e*sin(varpi), sin(i/2)*cos(Omega), sin(i/2)*sin(Omega)]
-      #typeOfCoordinates can be either 'Jacobi' or 'Heliocentric'
+      #typeOfCoordinates is either 'Jacobi', 'JacobiWisdomHolman' or 'Heliocentric'
       #typeOfCoordinates must be the type of coordinates into which the sample is given !
       #This function cannot be used to change the type of coordinates ! Its purpose is only to convert to a, lbd, k, h, q, p
       #Use functions Jac2Hel_row or Hel2Jac_row to change the type of coordinates of the sample row
@@ -444,8 +429,13 @@ def sample2alkhqp_row(row, typeOfCoordinates, adcol):
                         mass = mass + row[7 + 8*j]
             elif (typeOfCoordinates == 'Heliocentric'):
                   mass = 1. + row[7 + 8*i]
+            elif (typeOfCoordinates == 'JacobiWisdomHolman'):
+                  massum = 1. # M* + m1 + ... + mi
+                  for j in range(i + 1):
+                        massum = massum + row[7 + 8*j]
+                  mass = massum/(massum - row[7 + 8*i]) # M*(M* + m1 + ... + mi)/(M* + m1 + ... + m_{i-1})
             else:
-                  raise Exception("typeOfCoordinates can be either 'Jacobi' or 'Heliocentric'.")
+                  raise Exception("typeOfCoordinates can be either 'Jacobi' or 'Heliocentric' or 'JacobiWisdomHolman'.")
             mass = mass*row[-2-adcol]
             aeiMoO = lPkhiO_to_aeiMoO(lPkhiO, mass, daysInUOT)
             alkhqp = aeiMoO_to_alkhqp(aeiMoO, mass, daysInUOT)
@@ -479,8 +469,13 @@ def cart2sample_row(row, typeOfCoordinates, adcol):
                         mass = mass + row[7 + 8*j]
             elif (typeOfCoordinates == 'Heliocentric'):
                   mass = 1. + row[7 + 8*i]
+            elif (typeOfCoordinates == 'JacobiWisdomHolman'):
+                  massum = 1. # M* + m1 + ... + mi
+                  for j in range(i + 1):
+                        massum = massum + row[7 + 8*j]
+                  mass = massum/(massum - row[7 + 8*i]) # M*(M* + m1 + ... + mi)/(M* + m1 + ... + m_{i-1})
             else:
-                  raise Exception("typeOfCoordinates can be either 'Jacobi' or 'Heliocentric'.")
+                  raise Exception("typeOfCoordinates can be either 'Jacobi' or 'Heliocentric' or 'JacobiWisdomHolman'.")
             mass = mass*row[-2-adcol]
             alkhqp = cart2ell(XYZvXvYvZ, mass)
             a      = alkhqp[0]
@@ -522,7 +517,7 @@ def Jac2Hel_rowCart(row, adcol):
       for i in range(len(row)):
             output[i] = row[i]
       
-      masses = [1.]
+      masses     = [1.]
       total_mass = [1.]
       
       for i in range(N):
@@ -602,7 +597,7 @@ def Hel2Jac_rowCart(row, adcol):
       for i in range(len(row)):
             output[i] = row[i]
       
-      masses = [1.]
+      masses     = [1.]
       total_mass = [1.]
       
       for i in range(N):
@@ -679,11 +674,31 @@ def Jac2Hel_row(row, adcol):
 
 def Hel2Jac_row(row, adcol):
 
-      #Converts one row of sample from Jacobi to Heliocentric
+      #Converts one row of sample from Heliocentric to Jacobi
       
       rowCartHel       = sample2cart_row(row, 'Heliocentric', adcol)
       rowCartJac       = Hel2Jac_rowCart(rowCartHel, adcol)
       rowlPkhiO        = cart2sample_row(rowCartJac, 'Jacobi', adcol)
+      return rowlPkhiO
+      
+      
+def JacWH2Hel_row(row, adcol):
+
+      #Converts one row of sample from JacobiWisdomHolman to Heliocentric
+      
+      rowCartJac       = sample2cart_row(row, 'JacobiWisdomHolman', adcol)
+      rowCartHel       = Jac2Hel_rowCart(rowCartJac, adcol)
+      rowlPkhiO        = cart2sample_row(rowCartHel, 'Heliocentric', adcol)
+      return rowlPkhiO
+      
+
+def Hel2JacWH_row(row, adcol):
+
+      #Converts one row of sample from Heliocentric to JacobiWisdomHolman
+      
+      rowCartHel       = sample2cart_row(row, 'Heliocentric', adcol)
+      rowCartJac       = Hel2Jac_rowCart(rowCartHel, adcol)
+      rowlPkhiO        = cart2sample_row(rowCartJac, 'JacobiWisdomHolman', adcol)
       return rowlPkhiO
 
 
@@ -693,16 +708,35 @@ def Hel2Jac_row(row, adcol):
 
 
 def Sample2cart(sample, typeOfCoordinates, adcol):
+      r"""
+      Converts to cartesian coordinates a sample in GRSW format.
+      
+      Author : Jérémy COUTURIER. https://jeremycouturier.com
+      
+      Parameters
+      ----------
+      sample: Numpy array of floats.
+            A sample in the format of the Geneva Resonant State Workshop (GRSW). Columns are Id or timestamp, lbd (°), Period (days), k, h, I (°), Omega (°), m/M*, R/R*, ... , M* (Msun), R* (Rsun)
+      typeOfCoordinates: String
+            Either 'Jacobi', 'JacobiWisdomHolman' or 'Heliocentric'. This argument indicates the type of coordinates of the sample. It cannot be used for conversion between these types.
+            'Jacobi' differs from 'JacobiWisdomHolman' in the sense that the mu is defined differently. See Wisdom & Holman 1991. 
+      adcol: Integer
+            Number of additional columns in the sample. When adcol = 0, the number of columns is 3 mod (number of planets). Additional columns are untouched by this function.
 
-      n = sample.shape[1]
+      Returns
+      -------
+      S : Numpy array of floats.
+            The same sample in cartesian coordinates. The columns are now Id or timestamp, X, Y, Z, vX, vY, vZ, m/M*, R/R*, ... , M* (Msun), R* (Rsun)
+      """
+      n = sample.shape[0]
       output = np.copy(sample)
       print("Converting sample into Cartesian coordinates")
       print("Progress = ", 0., "%")
       K = n // 100
       for i in range(n):
-            row    = sample[:,i]
+            row    = sample[i,:]
             Newrow = sample2cart_row(row, typeOfCoordinates, adcol)
-            output[:,i] = Newrow
+            output[i,:] = Newrow
             if ((i+1)%K == 0):
                   progress = 100.*(i + 1)/n
                   print("Progress = ", progress, "%")
@@ -710,16 +744,35 @@ def Sample2cart(sample, typeOfCoordinates, adcol):
 
 
 def Cart2sample(sample, typeOfCoordinates, adcol):
+      r"""
+      Converts to GRSW format a sample in cartesian coordinates.
+      
+      Author : Jérémy COUTURIER. https://jeremycouturier.com
+      
+      Parameters
+      ----------
+      sample: Numpy array of floats.
+            A sample in the format Id or timestamp, X, Y, Z, vX, vY, vZ, m/M*, R/R*, ... , M* (Msun), R* (Rsun).
+      typeOfCoordinates: String
+            Either 'Jacobi', 'JacobiWisdomHolman' or 'Heliocentric'. This argument indicates the type of coordinates of the sample. It cannot be used for conversion between these types.
+            'Jacobi' differs from 'JacobiWisdomHolman' in the sense that the mu is defined differently. See Wisdom & Holman 1991. 
+      adcol: Integer
+            Number of additional columns in the sample. When adcol = 0, the number of columns is 3 mod (number of planets). Additional columns are untouched by this function.
 
-      n = sample.shape[1]
+      Returns
+      -------
+      S : Numpy array of floats.
+            The same sample in GRSW format. The columns are now Id or timestamp, lbd (°), Period (days), k, h, I (°), Omega (°), m/M*, R/R*, ... , M* (Msun), R* (Rsun)
+      """
+      n = sample.shape[0]
       output = np.copy(sample)
       print("Converting sample from Cartesian to workshop format")
       print("Progress = ", 0., "%")
       K = n // 100
       for i in range(n):
-            row    = sample[:,i]
+            row    = sample[i,:]
             Newrow = cart2sample_row(row, typeOfCoordinates, adcol)
-            output[:,i] = Newrow
+            output[i,:] = Newrow
             if ((i+1)%K == 0):
                   progress = 100.*(i + 1)/n
                   print("Progress = ", progress, "%")
@@ -727,16 +780,35 @@ def Cart2sample(sample, typeOfCoordinates, adcol):
 
 
 def Sample2aeiMoO(sample, typeOfCoordinates, adcol):
+      r"""
+      Converts to elliptic elements a sample in GRSW format.
+      
+      Author : Jérémy COUTURIER. https://jeremycouturier.com
+      
+      Parameters
+      ----------
+      sample: Numpy array of floats.
+            A sample in the format of the Geneva Resonant State Workshop (GRSW). Columns are Id or timestamp, lbd (°), Period (days), k, h, I (°), Omega (°), m/M*, R/R*, ... , M* (Msun), R* (Rsun)
+      typeOfCoordinates: String
+            Either 'Jacobi', 'JacobiWisdomHolman' or 'Heliocentric'. This argument indicates the type of coordinates of the sample. It cannot be used for conversion between these types.
+            'Jacobi' differs from 'JacobiWisdomHolman' in the sense that the mu is defined differently. See Wisdom & Holman 1991. 
+      adcol: Integer
+            Number of additional columns in the sample. When adcol = 0, the number of columns is 3 mod (number of planets). Additional columns are untouched by this function.
 
-      n = sample.shape[1]
+      Returns
+      -------
+      S : Numpy array of floats.
+            The same sample in elliptic elements. The columns are now Id or timestamp, a (au), e, I (rad), M (rad), omega (rad), Omega(rad), m/M*, R/R*, ... , M* (Msun), R* (Rsun)
+      """
+      n = sample.shape[0]
       output = np.copy(sample)
       print("Converting sample into (a, e, i, M, o, O) elliptic elements")
       print("Progress = ", 0., "%")
       K = n // 100
       for i in range(n):
-            row    = sample[:,i]
+            row    = sample[i,:]
             Newrow = sample2aeiMoO_row(row, typeOfCoordinates, adcol)
-            output[:,i] = Newrow
+            output[i,:] = Newrow
             if ((i+1)%K == 0):
                   progress = 100.*(i + 1)/n
                   print("Progress = ", progress, "%")
@@ -744,16 +816,35 @@ def Sample2aeiMoO(sample, typeOfCoordinates, adcol):
 
 
 def Sample2alkhqp(sample, typeOfCoordinates, adcol):
+      r"""
+      Converts to rectangular elliptic elements a sample in GRSW format.
+      
+      Author : Jérémy COUTURIER. https://jeremycouturier.com
+      
+      Parameters
+      ----------
+      sample: Numpy array of floats.
+            A sample in the format of the Geneva Resonant State Workshop (GRSW). Columns are Id or timestamp, lbd (°), Period (days), k, h, I (°), Omega (°), m/M*, R/R*, ... , M* (Msun), R* (Rsun)
+      typeOfCoordinates: String
+            Either 'Jacobi', 'JacobiWisdomHolman' or 'Heliocentric'. This argument indicates the type of coordinates of the sample. It cannot be used for conversion between these types.
+            'Jacobi' differs from 'JacobiWisdomHolman' in the sense that the mu is defined differently. See Wisdom & Holman 1991. 
+      adcol: Integer
+            Number of additional columns in the sample. When adcol = 0, the number of columns is 3 mod (number of planets). Additional columns are untouched by this function.
 
-      n = sample.shape[1]
+      Returns
+      -------
+      S : Numpy array of floats.
+            The same sample in elliptic elements. The columns are now Id or timestamp, a (au), lbd (rad), k, h, q, p, m/M*, R/R*, ... , M* (Msun), R* (Rsun)
+      """
+      n = sample.shape[0]
       output = np.copy(sample)
       print("Converting sample into (a, lbd, k, h, q, p) elliptic elements")
       print("Progress = ", 0., "%")
       K = n // 100
       for i in range(n):
-            row    = sample[:,i]
+            row    = sample[i,:]
             Newrow = sample2alkhqp_row(row, typeOfCoordinates, adcol)
-            output[:,i] = Newrow
+            output[i,:] = Newrow
             if ((i+1)%K == 0):
                   progress = 100.*(i + 1)/n
                   print("Progress = ", progress, "%")
@@ -761,16 +852,33 @@ def Sample2alkhqp(sample, typeOfCoordinates, adcol):
       
       
 def Jac2Hel(sample, adcol):
+      r"""
+      Converts from Jacobi to Heliocentric a sample in GRSW format.
+      
+      Author : Jérémy COUTURIER. https://jeremycouturier.com
+      
+      Parameters
+      ----------
+      sample: Numpy array of floats.
+            A sample in Jacobi (mu = G*(M* + m1 + m2 + ... + mj)) in the format of the Geneva Resonant State Workshop (GRSW).
+            Columns are Id or timestamp, lbd (°), Period (days), k, h, I (°), Omega (°), m/M*, R/R*, ... , M* (Msun), R* (Rsun)
+      adcol: Integer
+            Number of additional columns in the sample. When adcol = 0, the number of columns is 3 mod (number of planets). Additional columns are untouched by this function.
 
-      n = sample.shape[1]
+      Returns
+      -------
+      S : Numpy array of floats.
+            The same sample in Heliocentric coordinates (mu = G*(M* + mj))
+      """
+      n = sample.shape[0]
       output = np.copy(sample)
       print("Converting sample from Jacobi to Heliocentric coordinates")
       print("Progress = ", 0., "%")
       K = n // 100
       for i in range(n):
-            row    = sample[:,i]
+            row    = sample[i,:]
             Newrow = Jac2Hel_row(row, adcol)
-            output[:,i] = Newrow
+            output[i,:] = Newrow
             if ((i+1)%K == 0):
                   progress = 100.*(i + 1)/n
                   print("Progress = ", progress, "%")
@@ -778,16 +886,100 @@ def Jac2Hel(sample, adcol):
       
       
 def Hel2Jac(sample, adcol):
+      r"""
+      Converts from Heliocentric to Jacobi a sample in GRSW format.
+      
+      Author : Jérémy COUTURIER. https://jeremycouturier.com
+      
+      Parameters
+      ----------
+      sample: Numpy array of floats.
+            A sample in Heliocentric (mu = G*(M* + mj)) in the format of the Geneva Resonant State Workshop (GRSW).
+            Columns are Id or timestamp, lbd (°), Period (days), k, h, I (°), Omega (°), m/M*, R/R*, ... , M* (Msun), R* (Rsun)
+      adcol: Integer
+            Number of additional columns in the sample. When adcol = 0, the number of columns is 3 mod (number of planets). Additional columns are untouched by this function.
 
-      n = sample.shape[1]
+      Returns
+      -------
+      S : Numpy array of floats.
+            The same sample in Jacobi coordinates (mu = G*(M* + m1 + m2 + ... + mj))
+      """
+      n = sample.shape[0]
       output = np.copy(sample)
       print("Converting sample from Heliocentric to Jacobi coordinates")
       print("Progress = ", 0., "%")
       K = n // 100
       for i in range(n):
-            row    = sample[:,i]
+            row    = sample[i,:]
             Newrow = Hel2Jac_row(row, adcol)
-            output[:,i] = Newrow
+            output[i,:] = Newrow
+            if ((i+1)%K == 0):
+                  progress = 100.*(i + 1)/n
+                  print("Progress = ", progress, "%")
+      return output
+      
+def JacWH2Hel(sample, adcol):
+      r"""
+      Converts from Jacobi (Wisdom Holman convention) to Heliocentric a sample in GRSW format.
+      
+      Author : Jérémy COUTURIER. https://jeremycouturier.com
+      
+      Parameters
+      ----------
+      sample: Numpy array of floats.
+            A sample in JacobiWisdomHolman (mu = G* M* * (M* + m1 + ... + mj)/(M* + m1 + ... + m_{j-1})) in the format of the Geneva Resonant State Workshop (GRSW).
+            Columns are Id or timestamp, lbd (°), Period (days), k, h, I (°), Omega (°), m/M*, R/R*, ... , M* (Msun), R* (Rsun)
+      adcol: Integer
+            Number of additional columns in the sample. When adcol = 0, the number of columns is 3 mod (number of planets). Additional columns are untouched by this function.
+
+      Returns
+      -------
+      S : Numpy array of floats.
+            The same sample in Heliocentric coordinates (mu = G*(M* + mj))
+      """
+      n = sample.shape[0]
+      output = np.copy(sample)
+      print("Converting sample from JacobiWisdomHolman to Heliocentric coordinates")
+      print("Progress = ", 0., "%")
+      K = n // 100
+      for i in range(n):
+            row    = sample[i,:]
+            Newrow = JacWH2Hel_row(row, adcol)
+            output[i,:] = Newrow
+            if ((i+1)%K == 0):
+                  progress = 100.*(i + 1)/n
+                  print("Progress = ", progress, "%")
+      return output
+
+      
+def Hel2JacWH(sample, adcol):
+      r"""
+      Converts from Heliocentric to Jacobi (Wisdom Holman convention) a sample in GRSW format.
+      
+      Author : Jérémy COUTURIER. https://jeremycouturier.com
+      
+      Parameters
+      ----------
+      sample: Numpy array of floats.
+            A sample in Heliocentric (mu = G*(M* + mj)) in the format of the Geneva Resonant State Workshop (GRSW).
+            Columns are Id or timestamp, lbd (°), Period (days), k, h, I (°), Omega (°), m/M*, R/R*, ... , M* (Msun), R* (Rsun)
+      adcol: Integer
+            Number of additional columns in the sample. When adcol = 0, the number of columns is 3 mod (number of planets). Additional columns are untouched by this function.
+
+      Returns
+      -------
+      S : Numpy array of floats.
+            The same sample in JacobiWisdomHolman coordinates (mu = G* M* * (M* + m1 + ... + mj)/(M* + m1 + ... + m_{j-1}))
+      """
+      n = sample.shape[0]
+      output = np.copy(sample)
+      print("Converting sample from Heliocentric to JacobiWisdomHolman coordinates")
+      print("Progress = ", 0., "%")
+      K = n // 100
+      for i in range(n):
+            row    = sample[i,:]
+            Newrow = Hel2JacWH_row(row, adcol)
+            output[i,:] = Newrow
             if ((i+1)%K == 0):
                   progress = 100.*(i + 1)/n
                   print("Progress = ", progress, "%")
@@ -795,29 +987,23 @@ def Hel2Jac(sample, adcol):
       
       
 ##########################################################################################################################
+############################################# Examples of use ############################################################
 ##########################################################################################################################
-##########################################################################################################################
-
-      
-## Examples of use ##
-
-'''
-path = 'path_towards_sample.csv'
-sample = np.loadtxt(path, dtype = np.float64, delimiter=',', unpack=True)
 
 
-S1 = Sample2cart(sample, 'Heliocentric', 0)         # Converts the sample into Heliocentric cartesian coordinates
+#S1 = Sample2cart(sample, 'Heliocentric', 0)         # Converts the sample into Heliocentric cartesian coordinates
 
-S2 = Sample2cart(Hel2Jac(sample, 0), 'Jacobi', 0)   # Converts the sample into Jacobi cartesian coordinates
+#S2 = Sample2cart(Hel2Jac(sample, 0), 'Jacobi', 0)   # Converts the sample into Jacobi cartesian coordinates
 
-S3 = Sample2aeiMoO(sample, 'Heliocentric', 0)       # Converts the sample into Heliocentric elliptic elements (a, e, i, M, omega, Omega)
+#S3 = Sample2aeiMoO(sample, 'Heliocentric', 0)       # Converts the sample into Heliocentric elliptic elements (a, e, i, M, omega, Omega)
 
-S4 = Sample2alkhqp(sample, 'Heliocentric', 0)       # Converts the sample into Heliocentric elliptic elements (a, l, k, h, q, p)
+#S4 = Sample2alkhqp(sample, 'Heliocentric', 0)       # Converts the sample into Heliocentric elliptic elements (a, l, k, h, q, p)
 
-S5 = Sample2aeiMoO(Hel2Jac(sample, 0), 'Jacobi', 0) # Converts the sample into Jacobi elliptic elements (a, e, i, M, omega, Omega)
+#S5 = Sample2aeiMoO(Hel2Jac(sample, 0), 'Jacobi', 0) # Converts the sample into Jacobi elliptic elements (a, e, i, M, omega, Omega)
 
-S6 = Sample2alkhqp(Hel2Jac(sample, 0), 'Jacobi', 0) # Converts the sample into Jacobi elliptic elements (a, l, k, h, q, p)
-'''
+#S6 = Sample2alkhqp(Hel2Jac(sample, 0), 'Jacobi', 0) # Converts the sample into Jacobi elliptic elements (a, l, k, h, q, p)
+
+#S7 = Sample2cart(Hel2JacWH(sample, 0), 'Jacobi', 0) # Converts the sample into Jacobi cartesian coordinates with the Wisdom-Holman convention for mu
 
 
 ## Sanity checks :
